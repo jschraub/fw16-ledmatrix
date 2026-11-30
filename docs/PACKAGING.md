@@ -1,14 +1,66 @@
-# Linux packaging — development candidate (#28)
+# Install Matrix Studio on Linux
 
-The first candidate is an **unsigned x86-64 pacman package** for Arch/CachyOS,
-the family used for the physical panel checks. It installs the desktop, daemon
-and Claude helper in `/usr/bin`, a desktop entry and icon, an opt-in systemd
-user unit and the narrow Framework `32ac:0020` active-seat udev rule. It does
-not enable a service, launch a process, migrate POC settings or install an
-assistant integration. This is not an Ubuntu package or a signed release.
+Download the **[signed v1.0.0 release for Arch/CachyOS x86-64](https://github.com/jschraub/fw16-ledmatrix/releases/tag/v1.0.0)**.
+Under **Assets**, save the package (`.pkg.tar.zst`), its `.sig`, `matrix-studio-release.asc`,
+and `SHA256SUMS` in one directory. Open a terminal there and inspect the key:
 
-To build from the proposed AUR recipe instead, see the
-[AUR build and submission guide](../packaging/aur/README.md) in the source repository.
+```sh
+gpg --show-keys --fingerprint matrix-studio-release.asc
+```
+
+Compare the **primary** fingerprint with your trusted copy of the Matrix Studio
+release fingerprint: `E690 112A 479B 5E66 E287 1D0B 0BC7 4A50 2CD9 1654`.
+If it matches, verify the download:
+
+```sh
+gpg --import matrix-studio-release.asc
+sha256sum -c SHA256SUMS
+gpg --verify fw16-ledmatrix-1.0.0-1042-x86_64.pkg.tar.zst.sig fw16-ledmatrix-1.0.0-1042-x86_64.pkg.tar.zst
+```
+
+Continue only if the checksum reports **OK** and GnuPG reports a **Good signature**
+from Matrix Studio Release Signing.
+
+If upgrading a running installation, close the desktop and stop its daemon first. If migrating from the Python prototype, follow the [migration guide](MIGRATION.md) before starting Matrix Studio.
+On first install, add the verified key to pacman’s separate keyring and trust that fingerprint, then install the package:
+
+```sh
+sudo pacman-key --add matrix-studio-release.asc
+sudo pacman-key --lsign-key E690112A479B5E66E2871D0B0BC74A502CD91654
+sudo pacman -U ./fw16-ledmatrix-1.0.0-1042-x86_64.pkg.tar.zst
+```
+
+The package installs the desktop, daemon, Claude helper, launcher, opt-in systemd user service and Framework USB access rule. Installation does not start the service or enable assistant polling. Physical panel tests used CachyOS with Hyprland.
+
+## Installed usage
+
+For a machine that ran the proof of concept, follow [one-way migration and
+Rust recovery](MIGRATION.md) before starting the packaged service.
+
+Administrative access is for package management only. Launch **Matrix Studio**
+from the desktop menu (searching “Framework LED Matrix” also matches the entry).
+The package installs the phosphor-dot M as a scalable hicolor icon with a 512 px
+PNG fallback. The desktop's **Start daemon** button uses the
+binary alongside the desktop; closing the UI leaves rendering running.
+
+For **future graphical logins**, open **Configuration → Login startup → Check
+login startup**, then choose Enable or Disable. The preference is independent
+of panel drafts and the daemon connection. The desktop rechecks the persistent
+systemd unit state after changing it. An absent package, masked service or
+unavailable user manager cannot be enabled from this control. CLI equivalent:
+`systemctl --user enable fw16-ledmatrix.service`; `disable` reverses it.
+`enable` alone does not start another daemon now. The desktop session must
+activate `graphical-session.target` and import its session environment. Check
+the POC service, qualification units and serial ownership before switching to
+installed output; see [HARDWARE-HANDOFF.md](HARDWARE-HANDOFF.md).
+
+Upgrade via `pacman -U` with a newer version or package revision. Stop the
+installed service and close the desktop before switching running versions;
+also stop an explicitly launched standalone daemon if present. For removal,
+disable/stop the installed service before `sudo pacman -R fw16-ledmatrix`.
+User configuration and feeds are retained: the package owns no files in home
+directories. Optional cleanup is manual after backing up the user's selected
+paths. Do not remove assistant settings or the POC backup.
 
 ## Build and test without installing
 
@@ -72,41 +124,3 @@ packaged service had a new PID and was the only visible owner of both serial
 ports. Default IPC reported revision 26 and firmware 0.20 on both open ports.
 The old POC service remained disabled/inactive and the handoff daemon inactive.
 This verifies startup on the migrated account, not a fresh-user installation.
-
-## Installed usage
-
-For a machine that ran the proof of concept, follow [one-way migration and
-Rust recovery](MIGRATION.md) before starting the packaged service.
-
-Install a reviewed local artifact with `sudo pacman -U /path/to/package.pkg.tar.zst`.
-Administrative access is for package management only. Launch **Matrix Studio**
-from the desktop menu (searching “Framework LED Matrix” also matches the entry).
-The package installs the phosphor-dot M as a scalable hicolor icon with a 512 px
-PNG fallback. The desktop's **Start daemon** button uses the
-binary alongside the desktop; closing the UI leaves rendering running.
-
-For **future graphical logins**, open **Configuration → Login startup → Check
-login startup**, then choose Enable or Disable. The preference is independent
-of panel drafts and the daemon connection. The desktop rechecks the persistent
-systemd unit state after changing it. An absent package, masked service or
-unavailable user manager cannot be enabled from this control. CLI equivalent:
-`systemctl --user enable fw16-ledmatrix.service`; `disable` reverses it.
-`enable` alone does not start another daemon now. The desktop session must
-activate `graphical-session.target` and import its session environment. Check
-the POC service, qualification units and serial ownership before switching to
-installed output; see [HARDWARE-HANDOFF.md](HARDWARE-HANDOFF.md).
-
-Upgrade via `pacman -U` with a newer version or package revision. Stop the
-installed service and close the desktop before switching running versions;
-also stop an explicitly launched standalone daemon if present. For removal,
-disable/stop the installed service before `sudo pacman -R fw16-ledmatrix`.
-User configuration and feeds are retained: the package owns no files in home
-directories. Optional cleanup is manual after backing up the user's selected
-paths. Do not remove assistant settings or the POC backup.
-
-For public distribution, sign release packages with a published, verifiable
-maintainer key and document trust/upgrade policy. An unsigned local build or
-checksum alone does not establish publisher identity. For #28 the owner accepted
-the scratch-root install/upgrade/uninstall checks and the migrated account’s
-real graphical login. Fresh-user login was not tested. Closing this slice does
-not make the unsigned candidate a signed public release.

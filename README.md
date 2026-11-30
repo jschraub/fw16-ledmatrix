@@ -5,6 +5,8 @@ Linux. Give each panel its own clock, battery gauge or brightness setting, and
 preview a layout before saving it. Close the desktop and the daemon keeps the
 panels running. No assistant account is required.
 
+**[Download Matrix Studio v1.0.0 for Arch/CachyOS x86-64](https://github.com/jschraub/fw16-ledmatrix/releases/tag/v1.0.0)** · [Verify and install](#install-on-archcachyos-x86-64)
+
 ![Matrix Studio showing two panel previews, one with a battery gauge and one with a clock](docs/design/readme-panel-overview.png)
 
 ## Key features
@@ -27,20 +29,44 @@ panels running. No assistant account is required.
   Show a charging pulse or briefly replace a layout with a volume or brightness
   gauge, then let the usual content return.
 
-## Try it on Linux
+## Install on Arch/CachyOS x86-64
 
-Check [GitHub Releases](https://github.com/jschraub/fw16-ledmatrix/releases)
-for published Arch/CachyOS x86-64 packages and verification instructions.
-Unsigned development candidates are available separately from the
-[Arch package workflow](https://github.com/jschraub/fw16-ledmatrix/actions/workflows/arch-package.yml).
+Download the **[signed v1.0.0 release for Arch/CachyOS x86-64](https://github.com/jschraub/fw16-ledmatrix/releases/tag/v1.0.0)**.
+Under **Assets**, save the package (`.pkg.tar.zst`), its `.sig`, `matrix-studio-release.asc`,
+and `SHA256SUMS` in one directory. Open a terminal there and inspect the key:
 
-1. Follow the [package guide](docs/PACKAGING.md) to download, verify and install
-   a candidate. If you previously used the Python prototype, follow the
-   [migration guide](docs/MIGRATION.md) first so only one daemon owns the panels.
-2. Launch **Matrix Studio** from the application menu. Start the daemon if
+```sh
+gpg --show-keys --fingerprint matrix-studio-release.asc
+```
+
+Compare the **primary** fingerprint with your trusted copy of the Matrix Studio
+release fingerprint: `E690 112A 479B 5E66 E287 1D0B 0BC7 4A50 2CD9 1654`.
+If it matches, verify the download:
+
+```sh
+gpg --import matrix-studio-release.asc
+sha256sum -c SHA256SUMS
+gpg --verify fw16-ledmatrix-1.0.0-1042-x86_64.pkg.tar.zst.sig fw16-ledmatrix-1.0.0-1042-x86_64.pkg.tar.zst
+```
+
+Continue only if the checksum reports **OK** and GnuPG reports a **Good signature**
+from Matrix Studio Release Signing.
+
+If upgrading a running installation, close the desktop and stop its daemon first. If migrating from the Python prototype, follow the [migration guide](docs/MIGRATION.md) before starting Matrix Studio.
+On first install, add the verified key to pacman’s separate keyring and trust that fingerprint, then install the package:
+
+```sh
+sudo pacman-key --add matrix-studio-release.asc
+sudo pacman-key --lsign-key E690112A479B5E66E2871D0B0BC74A502CD91654
+sudo pacman -U ./fw16-ledmatrix-1.0.0-1042-x86_64.pkg.tar.zst
+```
+
+## First launch
+
+1. Launch **Matrix Studio** from the application menu. Start the daemon if
    prompted. Open **Workspace → Devices** to identify the panels, then choose
    **Assign panels to sides** and save the assignments.
-3. Return to **Overview**, choose a panel and try a layout. On-screen changes
+2. Return to **Overview**, choose a panel and try a layout. On-screen changes
    are a draft; hardware preview is temporary. Choose **Save changes** to keep it.
 
 ## Compatibility and support
